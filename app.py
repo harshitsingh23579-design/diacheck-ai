@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from PIL import Image
 import base64
 from io import BytesIO
-
+@st.cache_data
 def get_image_html(path, height=280):
     img = Image.open(path)
     buffer = BytesIO()
@@ -27,10 +27,14 @@ st.set_page_config(page_title="DiaCheck AI", page_icon="🩺", layout="wide")
 # =========================================================
 # LOAD MODEL
 # =========================================================
-model = joblib.load('diabetes_model.pkl')
-scaler = joblib.load('scaler.pkl')
+@st.cache_resource
+def load_model_and_scaler():
+    model = joblib.load('diabetes_model.pkl')
+    scaler = joblib.load('scaler.pkl')
+    explainer = shap.TreeExplainer(model)
+    return model, scaler, explainer
 
-explainer = shap.TreeExplainer(model)
+model, scaler, explainer = load_model_and_scaler()
 feature_names = ["Pregnancies", "Glucose", "Blood Pressure", "Skin Thickness",
                   "Insulin", "BMI", "Pedigree Function", "Age"]
 
