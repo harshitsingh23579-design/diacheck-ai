@@ -7,13 +7,24 @@ import matplotlib.pyplot as plt
 from PIL import Image
 import base64
 from io import BytesIO
+
 @st.cache_data
 def get_image_html(path, height=280):
     img = Image.open(path)
+
+    # Resize down so the file isn't bigger than it needs to be
+    max_width = 700
+    if img.width > max_width:
+        ratio = max_width / img.width
+        img = img.resize((max_width, int(img.height * ratio)))
+
+    # Compress as JPEG instead of raw PNG - much smaller file size
+    img = img.convert("RGB")
     buffer = BytesIO()
-    img.save(buffer, format="PNG")
+    img.save(buffer, format="JPEG", quality=70, optimize=True)
     b64 = base64.b64encode(buffer.getvalue()).decode()
-    return (f'<img src="data:image/png;base64,{b64}" '
+
+    return (f'<img src="data:image/jpeg;base64,{b64}" '
             f'style="width:100%; height:{height}px; object-fit:cover; border-radius:16px;" />')
 
 def render_fixed_image(path, height=280):
@@ -465,7 +476,7 @@ with step2:
     """, unsafe_allow_html=True)
 with step3:
     st.markdown("""
-    <div class="card" style="text-align:center; min-height:295px; display:flex; flex-direction:column; justify-content:center;">
+    <div class="card" style="text-align:center; min-height:220px; display:flex; flex-direction:column; justify-content:center;">
         <h1 style="margin:0;">📊</h1>
         <h4>3. Get Your Result</h4>
         <p style="color:#666; font-size:14px;">See your risk score and the key factors behind it.</p>
@@ -478,7 +489,8 @@ st.markdown("<br>", unsafe_allow_html=True)
 # MAIN PREDICTION TOOL
 # =========================================================
 st.markdown('<div id="full-assessment"></div>', unsafe_allow_html=True)
-st.markdown("#### 🩺 Full Risk Assessment")
+st.markdown("#### 🩺 Full Risk Assessment — Clinical Risk Score")
+st.caption("Uses lab-based values (Glucose, Insulin, etc.) for a detailed, AI-driven risk score with explainability.")
 st.markdown("""
 <span class="pill-tag pill-tag-active">🧪 Clinical ML model</span>
 <span class="pill-tag">Requires glucose, BMI &amp; other lab values</span>
@@ -766,7 +778,7 @@ with st.expander("How accurate is this model?"):
     st.write("The model was trained and tested on public health datasets and achieves approximately 74-78% accuracy. It is a screening aid, not a certified diagnostic tool.")
 
 with st.expander("Who built this?"):
-    st.write("Built by Harshit Singh, a CSE AI/ML student at KIET College Ghaziabad. As part of a Social Internship project focused on SDG 3: Good Health & Well-Being, using AI/ML techniques for early health risk screening.")
+    st.write("This tool was built as part of a Social Internship project focused on SDG 3: Good Health & Well-Being, using AI/ML techniques for early health risk screening.")
 
 st.markdown("<br>", unsafe_allow_html=True)
 
@@ -789,7 +801,6 @@ with st.form("feedback_form"):
 st.markdown("""
 <div class="footer">
     DiaCheck AI — Built as part of a Social Internship project | Aligned with SDG 3: Good Health & Well-Being<br>
-    ⚠️ For educational/screening purposes only. Not a substitute for professional medical diagnosis.<br>
-    Build by Harshit Singh Cse aiml student at KIET college Ghaziabad.
+    ⚠️ For educational/screening purposes only. Not a substitute for professional medical diagnosis.
 </div>
 """, unsafe_allow_html=True)
